@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة NORM Meter التفاعلية | ماجد المحرمي</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Cairo for Arabic, Inter for English) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', 'Inter', sans-serif;
+            background-color: #0b1329;
+        }
+        .english-mode {
+            font-family: 'Inter', 'Cairo', sans-serif;
+            direction: ltr;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1329;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1c2541;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a506b;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- Header Section -->
+    <header class="bg-[#1c2541] border-b border-[#3a506b] shadow-xl sticky top-0 z-50 transition-all duration-300">
+        <div class="max-content container mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 text-slate-900 p-2.5 rounded-lg font-black text-2xl flex items-center justify-center animate-pulse">
+                    <i class="fa-solid fa-radiation"></i>
+                </div>
+                <div>
+                    <h1 id="app-title" class="text-xl md:text-2xl font-black text-amber-500 tracking-wide">بوابة NORM التفاعلية لإدارة الإشعاع</h1>
+                    <p id="app-subtitle" class="text-xs text-gray-400">الدليل الميداني الشامل لمعايرة وقياس المواد المشعة طبيعية المنشأ في حقول النفط والغاز</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <!-- Language Toggle Button -->
+                <button id="lang-toggle-btn" onclick="toggleLanguage()" class="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 px-4 py-2 rounded-lg font-bold shadow-lg transition-all duration-200 transform hover:scale-105 text-sm">
+                    <i class="fa-solid fa-language text-lg"></i>
+                    <span id="lang-btn-text">English</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="container mx-auto px-4 py-6 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Side: Interactive Simulator (4 cols on lg) -->
+        <section class="lg:col-span-5 bg-[#111a33] rounded-2xl p-6 border border-[#233154] shadow-2xl flex flex-col justify-between">
+            <div>
+                <div class="flex justify-between items-center mb-4 pb-3 border-b border-[#233154]">
+                    <h2 id="sim-title" class="text-lg font-bold text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-gauge-high text-amber-500"></i> محاكي قراءات جهاز NORM Meter
+                    </h2>
+                    <span class="px-2.5 py-1 text-xs font-semibold rounded bg-[#1c2541] text-amber-400" id="sim-badge">التفاعلي</span>
+                </div>
+                
+                <p id="sim-desc" class="text-sm text-gray-400 mb-6">اسحب المؤشر أدناه لمحاكاة مستويات الإشعاع الطبيعي المنشأ (NORM) في الموقع ومراقبة التغيير في استجابة النظام ومعدات الوقاية المطلوبة.</p>
+
+                <!-- Virtual Meter Display Screen -->
+                <div class="bg-[#080d1a] border-2 border-slate-700 rounded-xl p-5 mb-6 shadow-inner relative overflow-hidden">
+                    <div class="absolute top-2 right-2 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-green-500 animate-ping"></span>
+                        <span class="text-[10px] text-green-500 font-mono tracking-widest">CALIBRATED</span>
+                    </div>
+                    
+                    <div class="text-center my-4">
+                        <div id="meter-level-text" class="text-xs uppercase font-bold tracking-widest text-green-400 mb-1">آمن / طبيعي</div>
+                        <div class="flex items-baseline justify-center gap-1">
+                            <span id="meter-value" class="text-5xl md:text-6xl font-black font-mono tracking-tighter text-gray-100 transition-all duration-100">0.15</span>
+                            <span class="text-lg font-bold text-gray-400">µSv/h</span>
+                        </div>
+                        <div class="text-xs text-gray-500 mt-1 font-mono" id="meter-equivalent">(~ 15 µR/h)</div>
+                    </div>
+
+                    <!-- Visual Progress Bar / Gauge -->
+                    <div class="w-full bg-slate-900 rounded-full h-3 mb-2 overflow-hidden border border-slate-800">
+                        <div id="gauge-fill" class="bg-green-500 h-full transition-all duration-300" style="width: 15%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-gray-500 font-mono">
+                        <span>0.0 µSv/h</span>
+                        <span>1.0 µSv/h</span>
+                        <span>2.5 µSv/h</span>
+                        <span>5.0+ µSv/h</span>
+                    </div>
+                </div>
+
+                <!-- Range Slider Control -->
+                <div class="mb-6">
+                    <div class="flex justify-between text-sm mb-2">
+                        <label id="slider-label" class="font-bold text-gray-300">مستوى الإشعاع المرصود:</label>
+                        <span class="font-mono text-amber-500 font-bold" id="slider-value-display">0.15 µSv/h</span>
+                    </div>
+                    <input id="radiation-slider" type="range" min="0" max="8" step="0.05" value="0.15" oninput="updateSimulator(this.value)" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                </div>
+
+                <!-- Simulation Output Box -->
+                <div id="sim-alert-box" class="bg-green-950/40 border border-green-800/60 rounded-xl p-4 mb-6 transition-all duration-300">
+                    <div class="flex items-start gap-3">
+                        <div id="sim-alert-icon" class="text-green-500 text-xl mt-0.5">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <div>
+                            <h4 id="sim-alert-title" class="font-bold text-green-400 text-sm">مستوى إشعاع خلفي طبيعي وآمن</h4>
+                            <p id="sim-alert-body" class="text-xs text-gray-300 mt-1">القراءة تقع ضمن النطاق الطبيعي المسموح به في البيئة وحقول النفط. لا توجد حاجة لإجراءات استثنائية.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Required PPE Section for current radiation level -->
+            <div class="bg-[#1c2541]/70 border border-[#3a506b]/50 rounded-xl p-4">
+                <h4 id="ppe-title" class="text-xs uppercase tracking-wider font-bold text-gray-400 mb-3 flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-shield text-amber-500"></i> معدات الوقاية الشخصية المطلوبة (PPE)
+                </h4>
+                <div class="grid grid-cols-4 gap-2 text-center" id="ppe-container">
+                    <!-- Dynamic PPE list updated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Side: Content Hub with Tabs (7 cols on lg) -->
+        <section class="lg:col-span-7 bg-[#111a33] rounded-2xl p-6 border border-[#233154] shadow-2xl flex flex-col">
+            <!-- Navigation Tabs -->
+            <div class="flex flex-wrap gap-2 mb-6 border-b border-[#233154] pb-3" id="tab-headers">
+                <button onclick="switchTab('usage')" id="tab-btn-usage" class="px-4 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 bg-amber-500 text-slate-950 shadow-md">
+                    <i class="fa-solid fa-book-open mr-1"></i> <span id="tab-lbl-usage">دليل الاستخدام</span>
+                </button>
+                <button onclick="switchTab('limits')" id="tab-btn-limits" class="px-4 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-[#1c2541]">
+                    <i class="fa-solid fa-chart-line mr-1"></i> <span id="tab-lbl-limits">نسب الإشعاع والتصرف</span>
+                </button>
+                <button onclick="switchTab('hazards')" id="tab-btn-hazards" class="px-4 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-[#1c2541]">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> <span id="tab-lbl-hazards">مضار النورم والوقاية</span>
+                </button>
+                <button onclick="switchTab('maintenance')" id="tab-btn-maintenance" class="px-4 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-[#1c2541]">
+                    <i class="fa-solid fa-screwdriver-wrench mr-1"></i> <span id="tab-lbl-maintenance">صيانة الجهاز معايرته</span>
+                </button>
+            </div>
+
+            <!-- Tab Content Sections -->
+            <div class="flex-grow">
+                
+                <!-- Tab 1: How to Use NORM Meter -->
+                <div id="tab-content-usage" class="space-y-6">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-2 h-6 bg-amber-500 rounded"></span>
+                        <h3 id="use-h3" class="text-xl font-bold text-gray-100">بروتوكول تشغيل واستخدام جهاز NORM Meter في الموقع</h3>
+                    </div>
+                    <p id="use-p" class="text-sm text-gray-300 leading-relaxed">تتطلب عملية فحص ورصد المواد المشعة طبيعية المنشأ اتباع خطوات قياسية صارمة لضمان سلامة الكادر ودقة القياسات أثناء إجراء عمليات فحص الأنابيب (Tubulars) والمعدات المسترجعة من الآبار.</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div class="bg-[#1c2541]/50 p-4 rounded-xl border border-[#2d3b66]">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="w-7 h-7 bg-amber-500/10 text-amber-500 rounded-full flex items-center justify-center font-bold font-mono">1</span>
+                                <h4 id="step1-title" class="font-bold text-gray-200 text-sm">الفحص الظاهري وقبل التشغيل</h4>
+                            </div>
+                            <ul id="step1-list" class="text-xs text-gray-400 space-y-1.5 list-disc list-inside">
+                                <li>التأكد من سلامة كابلات المجس (Probe) وعدم وجود شقوق.</li>
+                                <li>التحقق من ملصق المعايرة السنوي وصلاحيته (Calibration Label).</li>
+                                <li>فحص شحن البطارية الداخلي (يجب أن يكون أعلى من الربع).</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-[#1c2541]/50 p-4 rounded-xl border border-[#2d3b66]">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="w-7 h-7 bg-amber-500/10 text-amber-500 rounded-full flex items-center justify-center font-bold font-mono">2</span>
+                                <h4 id="step2-title" class="font-bold text-gray-200 text-sm">قياس الإشعاع الخلفي الطبيعي</h4>
+                            </div>
+                            <ul id="step2-list" class="text-xs text-gray-400 space-y-1.5 list-disc list-inside">
+                                <li>قم بالقياس على بعد 10 أمتار على الأقل من المعدات المشتبه بها.</li>
+                                <li>سجل القراءة المرجعية (Background Radiation) لخصمها لاحقاً.</li>
+                                <li>القراءات النموذجية تتراوح بين 0.05 إلى 0.2 µSv/h.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-[#1c2541]/50 p-4 rounded-xl border border-[#2d3b66]">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="w-7 h-7 bg-amber-500/10 text-amber-500 rounded-full flex items-center justify-center font-bold font-mono">3</span>
+                                <h4 id="step3-title" class="font-bold text-gray-200 text-sm">آلية المسح والمسافة الفاصلة</h4>
+                            </div>
+                            <ul id="step3-list" class="text-xs text-gray-400 space-y-1.5 list-disc list-inside">
+                                <li>ضع كاشف المسبار (Probe Window) قريباً جداً من السطح (حوالي 1 سم).</li>
+                                <li>حرك المجس ببطء شديد وبمعدل سرعة (2-5 سم لكل ثانية).</li>
+                                <li>لا تلمس الترسبات مباشرة لتجنب تلوث رأس الكاشف.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-[#1c2541]/50 p-4 rounded-xl border border-[#2d3b66]">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="w-7 h-7 bg-amber-500/10 text-amber-500 rounded-full flex items-center justify-center font-bold font-mono">4</span>
+                                <h4 id="step4-title" class="font-bold text-gray-200 text-sm">التعامل مع نقاط القراءة القصوى</h4>
+                            </div>
+                            <ul id="step4-list" class="text-xs text-gray-400 space-y-1.5 list-disc list-inside">
+                                <li>توقف عند أعلى قراءة تصدر رنيناً متسارعاً (Hotspots).</li>
+                                <li>ثبّت الكاشف لمدة 15 ثانية حتى تستقر شاشة القراءة.</li>
+                                <li>سجّل القراءة القصوى، ثم ابدأ بتصنيف المنطقة وفقاً للقواعد المعتمدة.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Radiation Limits and Action Plan -->
+                <div id="tab-content-limits" class="space-y-5 hidden">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-2 h-6 bg-amber-500 rounded"></span>
+                        <h3 id="lim-h3" class="text-xl font-bold text-gray-100">دليل تصنيف مستويات النورم وحقيبة التصرف الميداني</h3>
+                    </div>
+                    <p id="lim-p" class="text-sm text-gray-300 leading-relaxed">يتم تقسيم مناطق العمل في قطاع إنتاج النفط إلى تصنيفات محددة بالاعتماد على معدلات قراءة الجرعة الخارجية المأخوذة بجهاز الـ NORM Meter:</p>
+
+                    <!-- Limit Cards -->
+                    <div class="space-y-3">
+                        <!-- Level 1 -->
+                        <div class="border border-green-800/50 bg-green-950/20 p-4 rounded-xl flex flex-col md:flex-row gap-3 justify-between items-start md:items-center">
+                            <div>
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-green-500 text-slate-950 font-bold uppercase" id="lim-l1-badge">نطاق آمن</span>
+                                <h4 class="font-bold text-green-400 text-sm mt-1" id="lim-l1-title">أقل من 0.5 µSv/h (خلفية طبيعية)</h4>
+                                <p class="text-xs text-gray-400 mt-1" id="lim-l1-desc">مستوى الإشعاع المعتاد في الموقع والبيئة المحيطة.</p>
+                            </div>
+                            <div class="text-xs bg-[#111a33] border border-green-800/40 px-3 py-2 rounded-lg text-green-400" id="lim-l1-act">
+                                <i class="fa-solid fa-circle-check mr-1"></i> <strong>الإجراء:</strong> عمل اعتيادي، لا حاجة لإجراءات استثنائية.
+                            </div>
+                        </div>
+
+                        <!-- Level 2 -->
+                        <div class="border border-yellow-800/50 bg-yellow-950/20 p-4 rounded-xl flex flex-col md:flex-row gap-3 justify-between items-start md:items-center">
+                            <div>
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-yellow-500 text-slate-950 font-bold uppercase" id="lim-l2-badge">منطقة خاضعة للمراقبة</span>
+                                <h4 class="font-bold text-yellow-400 text-sm mt-1" id="lim-l2-title">من 0.5 µSv/h إلى 2.5 µSv/h</h4>
+                                <p class="text-xs text-gray-400 mt-1" id="lim-l2-desc">يشير إلى تراكم بسيط لقشور الراديوم المشعة داخل المواسير أو الصمامات.</p>
+                            </div>
+                            <div class="text-xs bg-[#111a33] border border-yellow-800/40 px-3 py-2 rounded-lg text-yellow-400" id="lim-l2-act">
+                                <i class="fa-solid fa-circle-exclamation mr-1"></i> <strong>الإجراء:</strong> ارتداء معدات وقاية أساسية، مراقبة وقت التواجد.
+                            </div>
+                        </div>
+
+                        <!-- Level 3 -->
+                        <div class="border border-red-800/50 bg-red-950/20 p-4 rounded-xl flex flex-col md:flex-row gap-3 justify-between items-start md:items-center">
+                            <div>
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-red-500 text-white font-bold uppercase" id="lim-l3-badge">منطقة محظورة خاضعة للرقابة اللصيقة</span>
+                                <h4 class="font-bold text-red-400 text-sm mt-1" id="lim-l3-title">أعلى من 2.5 µSv/h (تراكم إشعاعي مرتفع)</h4>
+                                <p class="text-xs text-gray-400 mt-1" id="lim-l3-desc">منطقة عمل ذات مخاطر إشعاعية تطلب إيقافاً فورياً لبعض العمليات الميكانيكية الجافة.</p>
+                            </div>
+                            <div class="text-xs bg-[#111a33] border border-red-800/40 px-3 py-2 rounded-lg text-red-400" id="lim-l3-act">
+                                <i class="fa-solid fa-ban mr-1"></i> <strong>الإجراء:</strong> عزل، تصريح عمل خاص (PTW)، استدعاء ضابط الحماية من الإشعاع (RPO).
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Hazards & Prevention -->
+                <div id="tab-content-hazards" class="space-y-5 hidden">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-2 h-6 bg-amber-500 rounded"></span>
+                        <h3 id="haz-h3" class="text-xl font-bold text-gray-100">مخاطر المواد المشعة طبيعية المنشأ (NORM) وكيفية الحماية منها</h3>
+                    </div>
+                    <p id="haz-p" class="text-sm text-gray-300 leading-relaxed">تكمن خطورة مادة الـ NORM في بيئة حقول النفط في حال تحولها إلى هباء جوي أو غبار ناتج عن إزالة قشور الأنابيب ميكانيكياً. تترتب المخاطر على النحو التالي:</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-[#1c2541]/40 border border-[#2d3b66] p-4 rounded-xl">
+                            <div class="text-amber-500 text-2xl mb-2">
+                                <i class="fa-solid fa-head-side-mask"></i>
+                            </div>
+                            <h4 class="font-bold text-gray-200 text-sm" id="haz-c1-title">خطر الاستنشاق (Inhalation)</h4>
+                            <p class="text-xs text-gray-400 mt-2 leading-relaxed" id="haz-c1-desc">يحدث عند استنشاق الغبار المشع الناتج عن كشط الأنابيب أو صيانة الأوعية. يستقر في الرئتين مسبباً تلفاً داخلياً طويل المدى.</p>
+                        </div>
+
+                        <div class="bg-[#1c2541]/40 border border-[#2d3b66] p-4 rounded-xl">
+                            <div class="text-amber-500 text-2xl mb-2">
+                                <i class="fa-solid fa-utensils"></i>
+                            </div>
+                            <h4 class="font-bold text-gray-200 text-sm" id="haz-c2-title">خطر الابتلاع (Ingestion)</h4>
+                            <p class="text-xs text-gray-400 mt-2 leading-relaxed" id="haz-c2-desc">يتم عبر تلوث الأيدي بالطين والرواسب النفطية المشعة ونقلها إلى الفم أثناء الأكل أو التدخين بالموقع دون غسل الأيدي جيداً.</p>
+                        </div>
+
+                        <div class="bg-[#1c2541]/40 border border-[#2d3b66] p-4 rounded-xl">
+                            <div class="text-amber-500 text-2xl mb-2">
+                                <i class="fa-solid fa-biohazard"></i>
+                            </div>
+                            <h4 class="font-bold text-gray-200 text-sm" id="haz-c3-title">مبدأ وقاية ALARA المعتمد</h4>
+                            <p class="text-xs text-gray-400 mt-2 leading-relaxed" id="haz-c3-desc">الوقاية قائمة على تقليل الزمن (Time) الملازم للمعدات، تعظيم المسافة الفاصلة (Distance) بينك وبينها، واستخدام الدروع (Shielding).</p>
+                        </div>
+                    </div>
+
+                    <!-- Shielding Strategy Banner -->
+                    <div class="bg-[#0b1329] p-4 rounded-xl border border-amber-500/20 flex gap-4 items-center">
+                        <div class="text-3xl text-amber-500 hidden sm:block">
+                            <i class="fa-solid fa-helmet-safety"></i>
+                        </div>
+                        <div>
+                            <h5 class="text-xs font-bold text-amber-500 uppercase tracking-widest" id="haz-ban-sub">قاعدة ذهبية في حقول النفط</h5>
+                            <h4 class="text-sm font-bold text-gray-200 mt-0.5" id="haz-ban-title">تجنب تماماً استخدام الكشط والتنظيف الجاف للمعدات المشعة!</h4>
+                            <p class="text-xs text-gray-400 mt-1" id="haz-ban-desc">يجب استخدام طرق التنظيف المائية أو الرطبة (Wet Method) بشكل مستمر لمنع تطاير جزيئات الغبار المشعة في سماء المنطقة.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Maintenance Checklist -->
+                <div id="tab-content-maintenance" class="space-y-5 hidden">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-2 h-6 bg-amber-500 rounded"></span>
+                        <h3 id="maint-h3" class="text-xl font-bold text-gray-100">بروتوكول صيانة ومعايرة جهاز الـ NORM Meter</h3>
+                    </div>
+                    <p id="maint-p" class="text-sm text-gray-300 leading-relaxed">لضمان موثوقية قراءات الجهاز في الحقل وتجنب تمرير قراءات خاطئة تضع الموظفين في خطر، يجب تطبيق جدول الصيانة والمعايرة التفاعلي التالي:</p>
+
+                    <!-- Maintenance Checklist Grid -->
+                    <div class="space-y-2.5">
+                        <div class="bg-[#1c2541]/40 border border-[#2d3b66] p-3 rounded-lg flex justify-between items-center">
+                            <div class="flex items-center gap-3">
+                                <input type="checkbox" checked class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-slate-800 border-slate-700">
+                                <div>
+                                    <h4 class="font-bold text-gray-200 text-xs" id="mc1-title">تنظيف كاشف المجس (Probe Cleaning)</h4>
+                                    <p class="text-[10px] text-gray-400 mt-0.5" id="mc1-desc">تنظيف الرأس باستخدام مسحات رطبة كحولية خفيفة للتخلص من أي آثار طين أو نفط.</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded text-[9px] bg-slate-800 text-gray-300 font-bold uppercase" id="mc1-freq">يومياً</span>
+                        </div>
+
+                        <div class="bg-[#1c2541]/40 border border-[#2d3b66] p-3 rounded-lg flex justify-between items-center">
+                            <div class="flex items-center gap-3">
+                                <input type="checkbox" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-slate-800 border-slate-700">
+                                <div>
+                                    <h4 class="font-bold text-gray-200 text-xs" id="mc2-title">فحص مصدر التحقق الاختباري (Source Check)</h4>
+                                    <p class="text-[10px] text-gray-400 mt-0.5" id="mc2-desc">استخدام مصدر إشعاعي ضعيف ومعلوم في بيئة القياس للتأكد من استجابة المؤشر بدقة.</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded text-[9px] bg-amber-500/10 text-amber-500 font-bold uppercase" id="mc2-freq">أسبوعياً</span>
+                        </div>
+
+                        <div class="bg-[#1c2541]/40 border border-[#2d3b66] p-3 rounded-lg flex justify-between items-center">
+                            <div class="flex items-center gap-3">
+                                <input type="checkbox" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-slate-800 border-slate-700">
+                                <div>
+                                    <h4 class="font-bold text-gray-200 text-xs" id="mc3-title">إزالة البطارية عند عدم الاستخدام (Battery Storage)</h4>
+                                    <p class="text-[10px] text-gray-400 mt-0.5" id="mc3-desc">في حال التخزين لأكثر من أسبوعين، تجب إزالة البطارية لتجنب تأكسدها وتلف الدوائر الداخلية.</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded text-[9px] bg-amber-500/10 text-amber-500 font-bold uppercase" id="mc3-freq">شهرياً</span>
+                        </div>
+
+                        <div class="bg-[#1c2541]/40 border border-[#2d3b66] p-3 rounded-lg flex justify-between items-center">
+                            <div class="flex items-center gap-3">
+                                <input type="checkbox" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-slate-800 border-slate-700">
+                                <div>
+                                    <h4 class="font-bold text-gray-200 text-xs" id="mc4-title">المعايرة الخارجية المعتمدة (Authorized Calibration)</h4>
+                                    <p class="text-[10px] text-gray-400 mt-0.5" id="mc4-desc">إرسال الجهاز لمختبر مرخص ومعتمد دولياً لإعادة المعايرة وإصدار شهادة الصلاحية الرسمية.</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded text-[9px] bg-red-500/10 text-red-400 font-bold uppercase" id="mc4-freq">سنوياً</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Area with Creator Information -->
+    <footer class="bg-[#080d1a] border-t border-[#1c2541] py-6 mt-auto">
+        <div class="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-center">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-amber-500 text-lg"></i>
+                <span id="footer-copy" class="text-xs text-gray-400">© 2026 دليل NORM لإدارة وحماية المواقع النفطية. جميع الحقوق محفوظة.</span>
+            </div>
+            <div class="bg-[#111a33] px-4 py-2 rounded-xl border border-amber-500/10 text-xs md:text-sm">
+                <span id="footer-author" class="text-gray-400 font-semibold">تصميم وتطوير المحتوى الميداني:</span> 
+                <span class="text-amber-500 font-black ml-1">ماجد المحرمي</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core Interactive Application Logic -->
+    <script>
+        // System Languages Dictionary
+        const translations = {
+            ar: {
+                appTitle: "بوابة NORM التفاعلية لإدارة الإشعاع",
+                appSubtitle: "الدليل الميداني الشامل لمعايرة وقياس المواد المشعة طبيعية المنشأ في حقول النفط والغاز",
+                langBtn: "English",
+                simTitle: "محاكي قراءات جهاز NORM Meter",
+                simDesc: "اسحب المؤشر أدناه لمحاكاة مستويات الإشعاع الطبيعي المنشأ (NORM) في الموقع ومراقبة التغيير في استجابة النظام ومعدات الوقاية المطلوبة.",
+                sliderLabel: "مستوى الإشعاع المرصود:",
+                ppeTitle: "معدات الوقاية الشخصية المطلوبة (PPE)",
+                footerCopy: "© 2026 دليل NORM لإدارة وحماية المواقع النفطية. جميع الحقوق محفوظة.",
+                footerAuthor: "تصميم وتطوير المحتوى الميداني:",
+                
+                // Tabs Labels
+                tabUsage: "دليل الاستخدام",
+                tabLimits: "نسب الإشعاع والتصرف",
+                tabHazards: "مضار النورم والوقاية",
+                tabMaint: "صيانة الجهاز ومعايرته",
+
+                // Tab 1 (How to Use)
+                useH3: "بروتوكول تشغيل واستخدام جهاز NORM Meter في الموقع",
+                useP: "تتطلب عملية فحص ورصد المواد المشعة طبيعية المنشأ اتباع خطوات قياسية صارمة لضمان سلامة الكادر ودقة القياسات أثناء إجراء عمليات فحص الأنابيب (Tubulars) والمعدات المسترجعة من الآبار.",
+                step1Title: "الفحص الظاهري وقبل التشغيل",
+                step1List: [
+                    "التأكد من سلامة كابلات المجس (Probe) وعدم وجود شقوق.",
+                    "التحقق من ملصق المعايرة السنوي وصلاحيته (Calibration Label).",
+                    "فحص شحن البطارية الداخلي (يجب أن يكون أعلى من الربع)."
+                ],
+                step2Title: "قياس الإشعاع الخلفي الطبيعي",
+                step2List: [
+                    "قم بالقياس على بعد 10 أمتار على الأقل من المعدات المشتبه بها.",
+                    "سجل القراءة المرجعية (Background Radiation) لخصمها لاحقاً.",
+                    "القراءات النموذجية تتراوح بين 0.05 إلى 0.2 µSv/h."
+                ],
+                step3Title: "آلية المسح والمسافة الفاصلة",
+                step3List: [
+                    "ضع كاشف المسبار (Probe Window) قريباً جداً من السطح (حوالي 1 سم).",
+                    "حرك المجس ببطء شديد وبمعدل سرعة (2-5 سم لكل ثانية).",
+                    "لا تلمس الترسبات مباشرة لتجنب تلوث رأس الكاشف."
+                ],
+                step4Title: "التعامل مع نقاط القراءة القصوى",
+                step4List: [
+                    "توقف عند أعلى قراءة تصدر رنيناً متسارعاً (Hotspots).",
+                    "ثبّت الكاشف لمدة 15 ثانية حتى تستقر شاشة القراءة.",
+                    "سجّل القراءة القصوى، ثم ابدأ بتصنيف المنطقة وفقاً للقواعد المعتمدة."
+                ],
+
+                // Tab 2 (Limits & Actions)
+                limH3: "دليل تصنيف مستويات النورم وحقيبة التصرف الميداني",
+                limP: "يتم تقسيم مناطق العمل في قطاع إنتاج النفط إلى تصنيفات محددة بالاعتماد على معدلات قراءة الجرعة الخارجية المأخوذة بجهاز الـ NORM Meter:",
+                limL1Badge: "نطاق آمن",
+                limL1Title: "أقل من 0.5 µSv/h (خلفية طبيعية)",
+                limL1Desc: "مستوى الإشعاع المعتاد في الموقع والبيئة المحيطة.",
+                limL1Act: "<i class='fa-solid fa-circle-check mr-1'></i> <strong>الإجراء:</strong> عمل اعتيادي، لا حاجة لإجراءات استثنائية.",
+                
+                limL2Badge: "منطقة خاضعة للمراقبة",
+                limL2Title: "من 0.5 µSv/h إلى 2.5 µSv/h",
+                limL2Desc: "يشير إلى تراكم بسيط لقشور الراديوم المشعة داخل المواسير أو الصمامات.",
+                limL2Act: "<i class='fa-solid fa-circle-exclamation mr-1'></i> <strong>الإجراء:</strong> ارتداء معدات وقاية أساسية، مراقبة وقت التواجد.",
+
+                limL3Badge: "منطقة محظورة خاضعة للرقابة اللصيقة",
+                limL3Title: "أعلى من 2.5 µSv/h (تراكم إشعاعي مرتفع)",
+                limL3Desc: "منطقة عمل ذات مخاطر إشعاعية تطلب إيقافاً فورياً لبعض العمليات الميكانيكية الجافة.",
+                limL3Act: "<i class='fa-solid fa-ban mr-1'></i> <strong>الإجراء:</strong> عزل، تصريح عمل خاص (PTW)، استدعاء ضابط الحماية من الإشعاع (RPO).",
+
+                // Tab 3 (Hazards)
+                hazH3: "مخاطر المواد المشعة طبيعية المنشأ (NORM) وكيفية الحماية منها",
+                hazP: "تكمن خطورة مادة الـ NORM في بيئة حقول النفط في حال تحولها إلى هباء جوي أو غبار ناتج عن إزالة قشور الأنابيب ميكانيكياً. تترتب المخاطر على النحو التالي:",
+                hazC1Title: "خطر الاستنشاق (Inhalation)",
+                hazC1Desc: "يحدث عند استنشاق الغبار المشع الناتج عن كشط الأنابيب أو صيانة الأوعية. يستقر في الرئتين مسبباً تلفاً داخلياً طويل المدى.",
+                hazC2Title: "خطر الابتلاع (Ingestion)",
+                hazC2Desc: "يتم عبر تلوث الأيدي بالطين والرواسب النفطية المشعة ونقلها إلى الفم أثناء الأكل أو التدخين بالموقع دون غسل الأيدي جيداً.",
+                hazC3Title: "مبدأ وقاية ALARA المعتمد",
+                hazC3Desc: "الوقاية قائمة على تقليل الزمن (Time) الملازم للمعدات، تعظيم المسافة الفاصلة (Distance) بينك وبينها، واستخدم الدروع الحامية.",
+                hazBanSub: "قاعدة ذهبية في حقول النفط",
+                hazBanTitle: "تجنب تماماً استخدام الكشط والتنظيف الجاف للمعدات المشعة!",
+                hazBanDesc: "يجب استخدام طرق التنظيف المائية أو الرطبة (Wet Method) بشكل مستمر لمنع تطاير جزيئات الغبار المشعة في سماء المنطقة.",
+
+                // Tab 4 (Maintenance)
+                maintH3: "بروتوكول صيانة ومعايرة جهاز الـ NORM Meter",
+                maintP: "لضمان موثوقية قراءات الجهاز في الحقل وتجنب تمرير قراءات خاطئة تضع الموظفين في خطر، يجب تطبيق جدول الصيانة والمعايرة التفاعلي التالي:",
+                mc1Title: "تنظيف كاشف المجس (Probe Cleaning)",
+                mc1Desc: "تنظيف الرأس باستخدام مسحات رطبة كحولية خفيفة للتخلص من أي آثار طين أو نفط.",
+                mc1Freq: "يومياً",
+                mc2Title: "فحص مصدر التحقق الاختباري (Source Check)",
+                mc2Desc: "استخدام مصدر إشعاعي ضعيف ومعلوم في بيئة القياس للتأكد من استجابة المؤشر بدقة.",
+                mc2Freq: "أسبوعياً",
+                mc3Title: "إزالة البطارية عند عدم الاستخدام (Battery Storage)",
+                mc3Desc: "في حال التخزين لأكثر من أسبوعين، تجب إزالة البطارية لتجنب تأكسدها وتلف الدوائر الداخلية.",
+                mc3Freq: "شهرياً",
+                mc4Title: "المعايرة الخارجية المعتمدة (Authorized Calibration)",
+                mc4Desc: "إرسال الجهاز لمختبر مرخص ومعتمد دولياً لإعادة المعايرة وإصدار شهادة الصلاحية الرسمية.",
+                mc4Freq: "سنوياً",
+
+                // Simulator Output Logic
+                levels: {
+                    safe: {
+                        name: "آمن / خلفية طبيعية",
+                        title: "مستوى إشعاع خلفي طبيعي وآمن",
+                        body: "القراءة تقع ضمن النطاق الطبيعي المسموح به في البيئة وحقول النفط. لا توجد حاجة لإجراءات استثنائية."
+                    },
+                    caution: {
+                        name: "تنبيه / مراقبة مستمرة",
+                        title: "منطقة خاضعة للمراقبة والتنبيه",
+                        body: "تم رصد معدل جرعة أعلى من الخلفية الطبيعية بقليل. يرجى توخي الحذر عند تفكيك المعدات وتجنب التعرض المطول غير المبرر."
+                    },
+                    controlled: {
+                        name: "منطقة خاضعة للرقابة اللصيقة",
+                        title: "منطقة خاضعة للرقابة - خطر إشعاعي متوسط",
+                        body: "يُحظر الدخول والقيام بأي عمليات كشط ميكانيكي أو صيانة بدون معدات وقاية كيميائية وجهاز تنفس مخصص وغطاء واقٍ."
+                    },
+                    danger: {
+                        name: "منطقة محظورة بالكامل",
+                        title: "خطر! إشعاع عالٍ جداً بالمنطقة",
+                        body: "يجب التوقف الفوري عن كافة الأعمال، وتطويق وعزل المنطقة بالكامل بشريط تحذيري مشع، وإبلاغ مشرف الحماية من الإشعاع (RPO) فوراً."
+                    }
+                },
+                ppe: {
+                    coverall: "بدلة وقاية Tyvek",
+                    gloves: "قفازات كيميائية سميكة",
+                    mask: "قناع تنفس (N100)",
+                    dosimeter: "مقياس الجرعات الشخصي TLD"
+                }
+            },
+            en: {
+                appTitle: "NORM Interactive Radiation Management Portal",
+                appSubtitle: "Comprehensive Oil & Gas Field Guide for Naturally Occurring Radioactive Material Monitoring",
+                langBtn: "العربية",
+                simTitle: "NORM Meter Simulator",
+                simDesc: "Drag the slider below to simulate NORM radiation levels in the field and observe system responses and necessary PPE.",
+                sliderLabel: "Detected Radiation Level:",
+                ppeTitle: "Required Personal Protective Equipment (PPE)",
+                footerCopy: "© 2026 NORM Guide for Oilfield Radiation Protection. All Rights Reserved.",
+                footerAuthor: "Field Content Design & Development:",
+                
+                // Tabs Labels
+                tabUsage: "User Manual",
+                tabLimits: "Radiation Ranges & Actions",
+                tabHazards: "NORM Hazards & Protection",
+                tabMaint: "Device Maintenance & Calib.",
+
+                // Tab 1 (How to Use)
+                useH3: "Standard Operational Protocol for NORM Meter",
+                useP: "Surveying and monitoring Naturally Occurring Radioactive Materials (NORM) in oilfields demands rigorous procedural safety to shield the workforce and guarantee measurement accuracy during tubular and asset recovery scanning.",
+                step1Title: "Pre-Operational Physical Check",
+                step1List: [
+                    "Inspect probe window and connections for structural cracks or oil stains.",
+                    "Verify the validity of the annual Calibration Label on the meter side.",
+                    "Execute battery test (Battery life must be > 25% for reliable readings)."
+                ],
+                step2Title: "Establishing Background Reference",
+                step2List: [
+                    "Conduct test at least 10 meters away from suspected contaminated vessels.",
+                    "Record this baseline Background Radiation reading to subtract during calculations.",
+                    "Normal oilfield background typically sits between 0.05 and 0.2 µSv/h."
+                ],
+                step3Title: "Scanning Technique & Proximity",
+                step3List: [
+                    "Position the active probe window extremely close to target (~ 1 cm).",
+                    "Scan with a slow, sweeping motion at a steady pace of (2-5 cm per second).",
+                    "Never touch residues directly with the probe to avoid radioactive contamination."
+                ],
+                step4Title: "Pinpointing and Fixing Hotspots",
+                step4List: [
+                    "Stop at the point producing the fastest audible clicking rate.",
+                    "Hold the probe steady for 15 seconds to allow the digital display to stabilize.",
+                    "Record maximum reading and immediately initiate zoning steps if limits are passed."
+                ],
+
+                // Tab 2 (Limits & Actions)
+                limH3: "NORM Level Classification & Field Action Matrix",
+                limP: "Oil and Gas extraction assets are categorized into specific safety control zones based on external dose-rate surveys using the calibrated NORM Meter:",
+                limL1Badge: "Safe Range",
+                limL1Title: "Below 0.5 µSv/h (Natural Background)",
+                limL1Desc: "Average background radiation level in ambient nature.",
+                limL1Act: "<i class='fa-solid fa-circle-check mr-1'></i> <strong>Action:</strong> Unrestricted operations. No special controls required.",
+                
+                limL2Badge: "Controlled Area",
+                limL2Title: "0.5 µSv/h to 2.5 µSv/h",
+                limL2Desc: "Indicates minor radium scales starting to deposit inside pipes and valves.",
+                limL2Act: "<i class='fa-solid fa-circle-exclamation mr-1'></i> <strong>Action:</strong> Basic NORM PPE required. Restrict exposure duration.",
+
+                limL3Badge: "Strictly Controlled Restricted Area",
+                limL3Title: "Above 2.5 µSv/h (High Radiation Hazard)",
+                limL3Desc: "High potential concentration zone. High danger from active mechanical works.",
+                limL3Act: "<i class='fa-solid fa-ban mr-1'></i> <strong>Action:</strong> Isolate zone, issue specialized PTW, notify Radiation Protection Officer (RPO).",
+
+                // Tab 3 (Hazards)
+                hazH3: "Naturally Occurring Radioactive Material Hazards & Barriers",
+                hazP: "NORM poses heavy physical danger once it becomes airborne dust due to dry cleaning and descaling processes in vessels and pipelines. Risks are classified as:",
+                hazC1Title: "Inhalation Hazard",
+                hazC1Desc: "Occurs when fine radioactive particles are breathed in. They stay trapped in lung tissue, causing long-term internal biological dosage.",
+                hazC2Title: "Ingestion Hazard",
+                hazC2Desc: "Happens when hands get contaminated with scale or sludge and transfer particles to mouth during eating, drinking, or smoking.",
+                hazC3Title: "ALARA Protection Concept",
+                hazC3Desc: "Protection is anchored on minimizing Exposure Time, maximizing Distance from sources, and utilizing shielding physical barriers.",
+                hazBanSub: "Golden Rule in Oilfield Operations",
+                hazBanTitle: "Absolutely Avoid Dry Cleaning and Scouring of Radioactive Materials!",
+                hazBanDesc: "Utilize high-pressure wet-cleaning methods continuously to prevent radioactive dust clouds from dispersing into the breathable air.",
+
+                // Tab 4 (Maintenance)
+                maintH3: "NORM Meter Maintenance and Recalibration Schedule",
+                maintP: "To ensure critical instrument reliability in tough oilfield conditions and prevent false-positives, the following interactive checklist must be adhered to:",
+                mc1Title: "Probe Detector Window Cleansing",
+                mc1Desc: "Clean probe window with delicate damp alcohol wipes to clear any crude oil or dust buildup.",
+                mc1Freq: "Daily",
+                mc2Title: "Standard Verification Source Test",
+                mc2Desc: "Expose sensor to low-activity check source to verify system responds correctly to radiation.",
+                mc2Freq: "Weekly",
+                mc3Title: "Battery Depletion & Storage Check",
+                mc3Desc: "If the instrument is to be idle for more than 14 days, remove batteries to avoid leakage.",
+                mc3Freq: "Monthly",
+                mc4Title: "Authorized Metrological Recalibration",
+                mc4Desc: "Ship the meter to an authorized facility to realign sensors and obtain updated certification.",
+                mc4Freq: "Annually",
+
+                // Simulator Output Logic
+                levels: {
+                    safe: {
+                        name: "Safe / Background",
+                        title: "Safe Natural Ambient Radiation",
+                        body: "Reading is within the standard ambient range. No special operational controls or isolations are required."
+                    },
+                    caution: {
+                        name: "Caution / Monitor",
+                        title: "Controlled Warning Area",
+                        body: "Slightly elevated rate detected. Exercise active vigilance during mechanical pipe-handling and limit non-essential exposure."
+                    },
+                    controlled: {
+                        name: "Controlled Area",
+                        title: "Controlled Zone - Moderate Dose-rate",
+                        body: "Personnel entry is restricted. Tyvek coveralls, active air respirators, and a designated radiation survey card are mandatory."
+                    },
+                    danger: {
+                        name: "Danger / Restricted",
+                        title: "Danger! Extreme Radiation Levels Detected",
+                        body: "Stop work immediately. Evacuate non-essential crew, cordon off the area with radioactive barrier tape, and report to RPO."
+                    }
+                },
+                ppe: {
+                    coverall: "Tyvek Protection Suit",
+                    gloves: "Heavy Chemical Gloves",
+                    mask: "Full Respirator (N100)",
+                    dosimeter: "TLD Personal Dosimeter"
+                }
+            }
+        };
+
+        // Current UI State
+        let currentLanguage = "ar";
+        let currentTab = "usage";
+
+        // DOM Elements
+        const bodyEl = document.body;
+        const appTitleEl = document.getElementById("app-title");
+        const appSubtitleEl = document.getElementById("app-subtitle");
+        const langBtnTextEl = document.getElementById("lang-btn-text");
+        const simTitleEl = document.getElementById("sim-title");
+        const simDescEl = document.getElementById("sim-desc");
+        const sliderLabelEl = document.getElementById("slider-label");
+        const ppeTitleEl = document.getElementById("ppe-title");
+        const footerCopyEl = document.getElementById("footer-copy");
+        const footerAuthorEl = document.getElementById("footer-author");
+        
+        // Tab button labels
+        const tabLblUsageEl = document.getElementById("tab-lbl-usage");
+        const tabLblLimitsEl = document.getElementById("tab-lbl-limits");
+        const tabLblHazardsEl = document.getElementById("tab-lbl-hazards");
+        const tabLblMaintenanceEl = document.getElementById("tab-lbl-maintenance");
+
+        // Tab Contents Titles/Paras
+        const useH3El = document.getElementById("use-h3");
+        const usePEl = document.getElementById("use-p");
+        const step1TitleEl = document.getElementById("step1-title");
+        const step2TitleEl = document.getElementById("step2-title");
+        const step3TitleEl = document.getElementById("step3-title");
+        const step4TitleEl = document.getElementById("step4-title");
+
+        const limH3El = document.getElementById("lim-h3");
+        const limPEl = document.getElementById("lim-p");
+        const limL1BadgeEl = document.getElementById("lim-l1-badge");
+        const limL1TitleEl = document.getElementById("lim-l1-title");
+        const limL1DescEl = document.getElementById("lim-l1-desc");
+        const limL1ActEl = document.getElementById("lim-l1-act");
+        const limL2BadgeEl = document.getElementById("lim-l2-badge");
+        const limL2TitleEl = document.getElementById("lim-l2-title");
+        const limL2DescEl = document.getElementById("lim-l2-desc");
+        const limL2ActEl = document.getElementById("lim-l2-act");
+        const limL3BadgeEl = document.getElementById("lim-l3-badge");
+        const limL3TitleEl = document.getElementById("lim-l3-title");
+        const limL3DescEl = document.getElementById("lim-l3-desc");
+        const limL3ActEl = document.getElementById("lim-l3-act");
+
+        const hazH3El = document.getElementById("haz-h3");
+        const hazPEl = document.getElementById("haz-p");
+        const hazC1TitleEl = document.getElementById("haz-c1-title");
+        const hazC1DescEl = document.getElementById("haz-c1-desc");
+        const hazC2TitleEl = document.getElementById("haz-c2-title");
+        const hazC2DescEl = document.getElementById("haz-c2-desc");
+        const hazC3TitleEl = document.getElementById("haz-c3-title");
+        const hazC3DescEl = document.getElementById("haz-c3-desc");
+        const hazBanSubEl = document.getElementById("haz-ban-sub");
+        const hazBanTitleEl = document.getElementById("haz-ban-title");
+        const hazBanDescEl = document.getElementById("haz-ban-desc");
+
+        const maintH3El = document.getElementById("maint-h3");
+        const maintPEl = document.getElementById("maint-p");
+        const mc1TitleEl = document.getElementById("mc1-title");
+        const mc1DescEl = document.getElementById("mc1-desc");
+        const mc1FreqEl = document.getElementById("mc1-freq");
+        const mc2TitleEl = document.getElementById("mc2-title");
+        const mc2DescEl = document.getElementById("mc2-desc");
+        const mc2FreqEl = document.getElementById("mc2-freq");
+        const mc3TitleEl = document.getElementById("mc3-title");
+        const mc3DescEl = document.getElementById("mc3-desc");
+        const mc3FreqEl = document.getElementById("mc3-freq");
+        const mc4TitleEl = document.getElementById("mc4-title");
+        const mc4DescEl = document.getElementById("mc4-desc");
+        const mc4FreqEl = document.getElementById("mc4-freq");
+
+        // Simulator inputs and displays
+        const sliderEl = document.getElementById("radiation-slider");
+        const sliderValDisplay = document.getElementById("slider-value-display");
+        const meterValueEl = document.getElementById("meter-value");
+        const meterEquivalentEl = document.getElementById("meter-equivalent");
+        const meterLevelTextEl = document.getElementById("meter-level-text");
+        const gaugeFillEl = document.getElementById("gauge-fill");
+        
+        const alertBoxEl = document.getElementById("sim-alert-box");
+        const alertIconEl = document.getElementById("sim-alert-icon");
+        const alertTitleEl = document.getElementById("sim-alert-title");
+        const alertBodyEl = document.getElementById("sim-alert-body");
+        const ppeContainerEl = document.getElementById("ppe-container");
+
+        // Toggle Language Functionality
+        function toggleLanguage() {
+            currentLanguage = (currentLanguage === "ar") ? "en" : "ar";
+            
+            // Adjust body direction and styling
+            if (currentLanguage === "en") {
+                bodyEl.classList.add("english-mode");
+                bodyEl.setAttribute("dir", "ltr");
+            } else {
+                bodyEl.classList.remove("english-mode");
+                bodyEl.setAttribute("dir", "rtl");
+            }
+
+            updateStaticContent();
+            updateSimulator(sliderEl.value);
+        }
+
+        // Apply translations to all UI elements
+        function updateStaticContent() {
+            const tr = translations[currentLanguage];
+            
+            appTitleEl.textContent = tr.appTitle;
+            appSubtitleEl.textContent = tr.appSubtitle;
+            langBtnTextEl.textContent = tr.langBtn;
+            simTitleEl.innerHTML = `<i class="fa-solid fa-gauge-high text-amber-500"></i> ${tr.simTitle}`;
+            simDescEl.textContent = tr.simDesc;
+            sliderLabelEl.textContent = tr.sliderLabel;
+            ppeTitleEl.innerHTML = `<i class="fa-solid fa-user-shield text-amber-500"></i> ${tr.ppeTitle}`;
+            footerCopyEl.textContent = tr.footerCopy;
+            footerAuthorEl.textContent = tr.footerAuthor;
+
+            // Tabs Buttons
+            tabLblUsageEl.textContent = tr.tabUsage;
+            tabLblLimitsEl.textContent = tr.tabLimits;
+            tabLblHazardsEl.textContent = tr.tabHazards;
+            tabLblMaintenanceEl.textContent = tr.tabMaint;
+
+            // Tab 1 Contents
+            useH3El.textContent = tr.useH3;
+            usePEl.textContent = tr.useP;
+            step1TitleEl.textContent = tr.step1Title;
+            step2TitleEl.textContent = tr.step2Title;
+            step3TitleEl.textContent = tr.step3Title;
+            step4TitleEl.textContent = tr.step4Title;
+
+            // Generate lists for Tab 1
+            buildList("step1-list", tr.step1List);
+            buildList("step2-list", tr.step2List);
+            buildList("step3-list", tr.step3List);
+            buildList("step4-list", tr.step4List);
+
+            // Tab 2 Contents
+            limH3El.textContent = tr.limH3;
+            limPEl.textContent = tr.limP;
+            limL1BadgeEl.textContent = tr.limL1Badge;
+            limL1TitleEl.textContent = tr.limL1Title;
+            limL1DescEl.textContent = tr.limL1Desc;
+            limL1ActEl.innerHTML = tr.limL1Act;
+
+            limL2BadgeEl.textContent = tr.limL2Badge;
+            limL2TitleEl.textContent = tr.limL2Title;
+            limL2DescEl.textContent = tr.limL2Desc;
+            limL2ActEl.innerHTML = tr.limL2Act;
+
+            limL3BadgeEl.textContent = tr.limL3Badge;
+            limL3TitleEl.textContent = tr.limL3Title;
+            limL3DescEl.textContent = tr.limL3Desc;
+            limL3ActEl.innerHTML = tr.limL3Act;
+
+            // Tab 3 Contents
+            hazH3El.textContent = tr.hazH3;
+            hazPEl.textContent = tr.hazP;
+            hazC1TitleEl.textContent = tr.hazC1Title;
+            hazC1DescEl.textContent = tr.hazC1Desc;
+            hazC2TitleEl.textContent = tr.hazC2Title;
+            hazC2DescEl.textContent = tr.hazC2Desc;
+            hazC3TitleEl.textContent = tr.hazC3Title;
+            hazC3DescEl.textContent = tr.hazC3Desc;
+            hazBanSubEl.textContent = tr.hazBanSub;
+            hazBanTitleEl.textContent = tr.hazBanTitle;
+            hazBanDescEl.textContent = tr.hazBanDesc;
+
+            // Tab 4 Contents
+            maintH3El.textContent = tr.maintH3;
+            maintPEl.textContent = tr.maintP;
+            mc1TitleEl.textContent = tr.mc1Title;
+            mc1DescEl.textContent = tr.mc1Desc;
+            mc1FreqEl.textContent = tr.mc1Freq;
+            mc2TitleEl.textContent = tr.mc2Title;
+            mc2DescEl.textContent = tr.mc2Desc;
+            mc2FreqEl.textContent = tr.mc2Freq;
+            mc3TitleEl.textContent = tr.mc3Title;
+            mc3DescEl.textContent = tr.mc3Desc;
+            mc3FreqEl.textContent = tr.mc3Freq;
+            mc4TitleEl.textContent = tr.mc4Title;
+            mc4DescEl.textContent = tr.mc4Desc;
+            mc4FreqEl.textContent = tr.mc4Freq;
+        }
+
+        function buildList(elementId, items) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = "";
+            items.forEach(item => {
+                const li = document.createElement("li");
+                li.className = "flex items-start gap-1.5";
+                li.innerHTML = `<span class="text-amber-500 mt-1">•</span> <span>${item}</span>`;
+                container.appendChild(li);
+            });
+        }
+
+        // Navigation Tabs Engine
+        function switchTab(tabId) {
+            currentTab = tabId;
+            const tabs = ['usage', 'limits', 'hazards', 'maintenance'];
+            
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const content = document.getElementById(`tab-content-${t}`);
+                
+                if (t === tabId) {
+                    btn.className = "px-4 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 bg-amber-500 text-slate-950 shadow-md";
+                    content.classList.remove("hidden");
+                } else {
+                    btn.className = "px-4 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-[#1c2541]";
+                    content.classList.add("hidden");
+                }
+            });
+        }
+
+        // Simulator Values and UI Processing
+        function updateSimulator(val) {
+            const value = parseFloat(val);
+            sliderValDisplay.textContent = `${value.toFixed(2)} µSv/h`;
+            meterValueEl.textContent = value.toFixed(2);
+            
+            // µSv/h to µR/h conversion (~ 1 µSv/h = 100 µR/h)
+            const equivalentR = Math.round(value * 100);
+            meterEquivalentEl.textContent = `(~ ${equivalentR} µR/h)`;
+
+            // Define ranges and styles
+            let statusKey = "safe";
+            let alertBgClass = "";
+            let alertBorderClass = "";
+            let alertTextClass = "";
+            let alertIconHtml = "";
+            let gaugeColorClass = "";
+            let gaugeWidthPercentage = Math.min((value / 5.0) * 100, 100);
+
+            // Active PPE array
+            let activePPE = [];
+
+            if (value < 0.5) {
+                statusKey = "safe";
+                alertBgClass = "bg-green-950/40";
+                alertBorderClass = "border-green-800/60";
+                alertTextClass = "text-green-400";
+                alertIconHtml = "<i class='fa-solid fa-circle-check'></i>";
+                gaugeColorClass = "bg-green-500";
+                
+                activePPE = [
+                    { name: "dosimeter", icon: "fa-calculator", active: true },
+                    { name: "gloves", icon: "fa-mitten", active: false },
+                    { name: "mask", icon: "fa-head-side-mask", active: false },
+                    { name: "coverall", icon: "fa-shirt", active: false }
+                ];
+            } else if (value >= 0.5 && value < 2.5) {
+                statusKey = "caution";
+                alertBgClass = "bg-yellow-950/40";
+                alertBorderClass = "border-yellow-700/60";
+                alertTextClass = "text-yellow-400";
+                alertIconHtml = "<i class='fa-solid fa-triangle-exclamation'></i>";
+                gaugeColorClass = "bg-yellow-500";
+
+                activePPE = [
+                    { name: "dosimeter", icon: "fa-calculator", active: true },
+                    { name: "gloves", icon: "fa-mitten", active: true },
+                    { name: "mask", icon: "fa-head-side-mask", active: false },
+                    { name: "coverall", icon: "fa-shirt", active: false }
+                ];
+            } else if (value >= 2.5 && value < 5.0) {
+                statusKey = "controlled";
+                alertBgClass = "bg-orange-950/40";
+                alertBorderClass = "border-orange-700/60";
+                alertTextClass = "text-orange-400";
+                alertIconHtml = "<i class='fa-solid fa-shield-virus'></i>";
+                gaugeColorClass = "bg-orange-500";
+
+                activePPE = [
+                    { name: "dosimeter", icon: "fa-calculator", active: true },
+                    { name: "gloves", icon: "fa-mitten", active: true },
+                    { name: "mask", icon: "fa-head-side-mask", active: true },
+                    { name: "coverall", icon: "fa-shirt", active: true }
+                ];
+            } else {
+                statusKey = "danger";
+                alertBgClass = "bg-red-950/40";
+                alertBorderClass = "border-red-700/60";
+                alertTextClass = "text-red-400";
+                alertIconHtml = "<i class='fa-solid fa-skull-crossbones animate-bounce'></i>";
+                gaugeColorClass = "bg-red-500";
+
+                activePPE = [
+                    { name: "dosimeter", icon: "fa-calculator", active: true },
+                    { name: "gloves", icon: "fa-mitten", active: true },
+                    { name: "mask", icon: "fa-head-side-mask", active: true },
+                    { name: "coverall", icon: "fa-shirt", active: true }
+                ];
+            }
+
+            // Apply simulator display details
+            const data = translations[currentLanguage].levels[statusKey];
+            meterLevelTextEl.textContent = data.name;
+            meterLevelTextEl.className = `text-xs uppercase font-bold tracking-widest ${alertTextClass} mb-1`;
+
+            // Gauge updating
+            gaugeFillEl.className = `${gaugeColorClass} h-full transition-all duration-300`;
+            gaugeFillEl.style.width = `${gaugeWidthPercentage}%`;
+
+            // Alert Box updating
+            alertBoxEl.className = `${alertBgClass} border ${alertBorderClass} rounded-xl p-4 mb-6 transition-all duration-300`;
+            alertIconEl.className = `${alertTextClass} text-xl mt-0.5`;
+            alertIconEl.innerHTML = alertIconHtml;
+            alertTitleEl.className = `font-bold ${alertTextClass} text-sm`;
+            alertTitleEl.textContent = data.title;
+            alertBodyEl.textContent = data.body;
+
+            // Render Dynamic PPE elements
+            renderPPE(activePPE);
+        }
+
+        // Render PPE Icons
+        function renderPPE(ppeList) {
+            ppeContainerEl.innerHTML = "";
+            const textGroup = translations[currentLanguage].ppe;
+
+            ppeList.forEach(item => {
+                const card = document.createElement("div");
+                card.className = `p-2 rounded-lg flex flex-col items-center justify-center transition-all duration-200 border ${
+                    item.active 
+                    ? "bg-amber-500/10 border-amber-500 text-amber-500 shadow-md transform scale-105" 
+                    : "bg-slate-900/60 border-slate-800 text-slate-600 opacity-40"
+                }`;
+                
+                card.innerHTML = `
+                    <div class="text-lg md:text-xl mb-1">
+                        <i class="fa-solid ${item.icon}"></i>
+                    </div>
+                    <span class="text-[9px] font-bold tracking-tight leading-tight block truncate w-full">${textGroup[item.name]}</span>
+                `;
+                ppeContainerEl.appendChild(card);
+            });
+        }
+
+        // Page Initial Setup
+        window.onload = function() {
+            updateStaticContent();
+            updateSimulator(0.15); // Start with default low level background radiation
+        }
+    </script>
+</body>
+</html>
+
